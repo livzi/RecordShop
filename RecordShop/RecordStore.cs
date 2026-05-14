@@ -4,9 +4,10 @@ using System.Diagnostics;
 using RecordShop.Domain;
 using RecordShop.Events;
 using RecordShop.Loggers;
+using RecordShop.Repositories;
 using RecordShop.Services;
 
-public class RecordStore(string name, IRSLogger logger, IStockService stockService)
+public class RecordStore(string name, IRSLogger logger, IStockService stockService, IRecordRepository repository)
 {
     public event EventHandler<RecordEventArgs>? RecordSold;
 
@@ -30,6 +31,7 @@ public class RecordStore(string name, IRSLogger logger, IStockService stockServi
         };
         
         logger.Log($"{type} bought from {Name} ({record.Title} - {record.Artist})");
+        repository.Save(record);
         RecordSold?.Invoke(this, new RecordEventArgs(record));
     }
 }

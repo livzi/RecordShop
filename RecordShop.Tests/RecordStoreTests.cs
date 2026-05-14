@@ -1,9 +1,10 @@
 using System.Diagnostics;
 using NSubstitute;
-
+using NSubstitute.ReceivedExtensions;
 using RecordShop.Domain;
 using RecordShop.Events;
 using RecordShop.Loggers;
+using RecordShop.Repositories;
 using RecordShop.Services;
 
 namespace RecordShop.Tests;
@@ -12,15 +13,18 @@ public class RecordStoreTests
 {
     private readonly RecordStore _store;
     private readonly IRSLogger _logger;
+    private readonly IRecordRepository _repo;
     private readonly IStockService _stockService;
     
     public RecordStoreTests()
     {
+        _repo = Substitute.For<IRecordRepository>();
+        
         _stockService = Substitute.For<IStockService>();
         _stockService.IsInStock(Arg.Any<RecordBase>()).Returns(true);
 
         _logger = Substitute.For<IRSLogger>();
-        _store = new RecordStore("Reidy's", _logger, _stockService);
+        _store = new RecordStore("Reidy's", _logger, _stockService, _repo);
 
     }
     
@@ -83,6 +87,19 @@ public class RecordStoreTests
     }
 
     [Fact]
+    public void Buy_SavesRecordToRepository()
+    {
+        //Arrange
+        var record = new Album("The Innocents", "Erasure");
+        
+        // Act
+        _store.Buy(record);
+
+        // Assert
+        _repo.Received(1).Save(record);
+    }
+
+    [Fact]
     public void Buy_LogsCorrectMessage()
     {
         // Act
@@ -108,5 +125,17 @@ public class RecordStoreTests
         // Assert
         _logger.DidNotReceive().Log(Arg.Is<string>(s => s.Contains("bought")));
     }
+    
+    [Fact]
+    public void Buy_WhenOutOfStock_DoesNotSaveToRepository()
+    {
+        // Arrange — override the default for this specific test
+        _stockService.IsInStock(Arg.Any<RecordBase>()).Returns(false);
 
+        // Act
+        _store.Buy(new Album("The Innocents", "Erasure"));
+
+        // Assert
+        _repo.DidNotReceive().Save(Arg.Any<RecordBase>());
+    }
 }

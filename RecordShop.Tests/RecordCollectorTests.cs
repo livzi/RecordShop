@@ -3,6 +3,7 @@ using NSubstitute;
 using RecordShop.Domain;
 using RecordShop.Events;
 using RecordShop.Loggers;
+using RecordShop.Repositories;
 using RecordShop.Services;
 
 namespace RecordShop.Tests;
@@ -10,6 +11,7 @@ namespace RecordShop.Tests;
 public class RecordCollectorTests : IDisposable
 {
     private readonly IRSLogger _storeLogger;
+    private readonly IRecordRepository _repo;
     private readonly IStockService _stockService;
     private readonly IRSLogger _collectorLogger;
     private readonly RecordStore _store;
@@ -20,11 +22,13 @@ public class RecordCollectorTests : IDisposable
 
     public RecordCollectorTests()
     {
+        _repo = Substitute.For<IRecordRepository>();
+
         _stockService = Substitute.For<IStockService>();
         _stockService.IsInStock(Arg.Any<RecordBase>()).Returns(true);
         
         _storeLogger = Substitute.For<IRSLogger>();
-        _store = new RecordStore(_storeName, _storeLogger, _stockService);
+        _store = new RecordStore(_storeName, _storeLogger, _stockService, _repo);
 
         _collectorLogger = Substitute.For<IRSLogger>();
         _collector = new RecordCollector(_collectorName, _collectorLogger);
@@ -117,7 +121,10 @@ public class RecordCollectorTests : IDisposable
     public void Dispose_UnsubscribesFromAllStores()
     {
         //Arrange
-        var _store2 = new RecordStore("Another Store", Substitute.For<IRSLogger>(), Substitute.For<IStockService>());
+        var _store2 = new RecordStore("Another Store", 
+            Substitute.For<IRSLogger>(), 
+            Substitute.For<IStockService>(), 
+            _repo);
         _collector.SubscribeToStore(_store);
         _collector.SubscribeToStore(_store2);
 
