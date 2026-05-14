@@ -1,6 +1,7 @@
 ﻿using RecordShop;
 using RecordShop.Domain;
 using RecordShop.Loggers;
+using RecordShop.Repositories;
 using RecordShop.Services;
 
 
@@ -9,8 +10,10 @@ var logger = new ConsoleLogger();
 
 // Inject Logger into the stores and collectors
 var stockService = new StockService();
-var reidys = new RecordStore("Reidys", logger, stockService);
-var townsend = new RecordStore("Townsend Records, Clitheroe", logger, stockService);
+var repository = new RecordRepository("Data Source=recordshop.db");
+
+var reidys = new RecordStore("Reidys", logger, stockService, repository);
+var townsend = new RecordStore("Townsend Records, Clitheroe", logger, stockService, repository);
 using var stephen = new RecordCollector("Stephen Mulhearn", logger);
 stephen.SubscribeToStores([reidys, townsend, reidys]);
 using var jane = new RecordCollector("Jane Francis", logger);
