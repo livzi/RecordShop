@@ -1,6 +1,6 @@
-using RecordShop.Domain;
-
 namespace RecordShop.Services;
+
+using RecordShop.Domain;
 
 public interface IStockService
 {

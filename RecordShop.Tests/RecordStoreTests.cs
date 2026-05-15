@@ -138,4 +138,5 @@ public class RecordStoreTests
         // Assert
         _repo.DidNotReceive().Save(Arg.Any<RecordBase>());
     }
+
 }

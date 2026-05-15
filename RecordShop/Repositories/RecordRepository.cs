@@ -1,27 +1,25 @@
 ﻿namespace RecordShop.Repositories;
 
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using RecordShop.Domain;
 
 
-public class RecordRepository : IRecordRepository
+public class RecordRepository : IRecordRepository, IDisposable
 {
-    private readonly string _connectionString;
+    private readonly SqliteConnection _connection;
 
     public RecordRepository(string connectionString)
     {
-        _connectionString = connectionString;
-        InitailiseDatbase();
+        _connection = new SqliteConnection(connectionString);
+        _connection.Open();
+        InitialiseDatabase();
     }
 
-    private void InitailiseDatbase()
+    private void InitialiseDatabase()
     {
-        using var connection = new SqliteConnection(_connectionString);
-        connection.Execute(@"
+        _connection.Execute(@"
             CREATE TABLE IF NOT EXISTS Records (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Title TEXT NOT NULL,
@@ -32,9 +30,8 @@ public class RecordRepository : IRecordRepository
     }
 
 
-    void IRecordRepository.Save(RecordBase record)
+    public void Save(RecordBase record)
     {
-        using var connection = new SqliteConnection(_connectionString);
         var type = record switch
         {
             Album => nameof(Album),
@@ -43,16 +40,15 @@ public class RecordRepository : IRecordRepository
             _ => throw new UnreachableException()
         };
         
-        connection.Execute(
+        _connection.Execute(
             "INSERT INTO Records (Title, Artist, Type, PurchasedAt) VALUES (@Title, @Artist, @Type, @PurchasedAt)",
             new { record.Title, record.Artist, Type = type, PurchasedAt = DateTime.UtcNow.ToString("o") }
         );
     }
 
-    IEnumerable<RecordBase> IRecordRepository.GetAll()
+    public IEnumerable<RecordBase> GetAll()
     {
-        using var connection = new SqliteConnection(_connectionString);
-        var rows = connection.Query("SELECT Title, Artist, Type FROM Records");
+        var rows = _connection.Query("SELECT Title, Artist, Type FROM Records");
         return rows.Select<dynamic, RecordBase>(row => row.Type switch
         {
             nameof(Album) => new Album(row.Title, row.Artist),
@@ -62,4 +58,9 @@ public class RecordRepository : IRecordRepository
         });
     }
 
+    public void Dispose()
+    {
+        _connection.Dispose();
+        GC.SuppressFinalize(this);
+    }
 }

@@ -17,8 +17,8 @@ public class RecordCollectorTests : IDisposable
     private readonly RecordStore _store;
     private readonly RecordCollector _collector;
 
-    private readonly string _storeName = "Reidy's";
-    private readonly string _collectorName = "Stephen Mulhearn";
+    private const string _storeName = "Reidy's";
+    private const string _collectorName = "Stephen Mulhearn";
 
     public RecordCollectorTests()
     {
